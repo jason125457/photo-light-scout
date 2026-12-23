@@ -8,7 +8,7 @@ export function weatherAround(values: Partial<HourlyPoint>, event = EVENT): Hour
   const center = Math.floor(event / HOUR) * HOUR;
   return [-3, -2, -1, 0, 1, 2, 3].map((i) => ({
     t: center + i * HOUR,
-    cloud: 0, low: 0, mid: 0, high: 0, visibility: 24_000, rain: 0, temp: 20, wind: 8,
+    cloud: 0, low: 0, mid: 0, high: 0, visibility: 24_000, rain: 0, temp: 20, wind: 8, humidity: 60,
     ...values,
   }));
 }

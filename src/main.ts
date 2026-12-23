@@ -1,9 +1,10 @@
 import type { HourlyPoint, Place, WeatherData } from './lib/types';
 import { PRESETS, searchBuiltIn } from './lib/places';
 import { searchPlaces } from './lib/geocode';
+import { fetchHorizon, findHorizon } from './lib/horizon';
 import { evaluateLight } from './lib/score';
 import { loadPlace, loadWeather, savePlace, saveWeather } from './lib/storage';
-import { getLightDay, shootingWindows, type LightDay } from './lib/sun';
+import { getLightDay, shootingWindows, type LightDay, type ShootingWindow } from './lib/sun';
 import { HOUR, MINUTE, addDays, dateKey, formatDate, formatOffset, formatTime } from './lib/time';
 import { fetchWeather } from './lib/weather';
 import { el, escapeHtml } from './ui/dom';
@@ -33,6 +34,11 @@ function lightDay(offset: number, now: number): LightDay {
 }
 
 function scoredWindows(offset: DayOffset, now: number): ScoredWindow[] {
+  const horizonFor = (w: ShootingWindow) => {
+    const point = findHorizon(weather?.horizon, w);
+    // 結論中的方向以該時段實際的太陽方位為準
+    return point && { azimuth: w.azimuth, hours: point.hours };
+  };
   return shootingWindows(lightDay(offset, now), place).map((w) => ({
     ...w,
     verdict: weather
@@ -42,6 +48,7 @@ function scoredWindows(offset: DayOffset, now: number): ScoredWindow[] {
           arriveBy: w.arriveBy > now ? formatTime(w.arriveBy, place.tz) : null,
           dayLabel: DAY_LABELS[offset],
           hours: weather.hours,
+          horizon: horizonFor(w),
         })
       : null,
   }));
@@ -59,7 +66,14 @@ async function loadWeatherFor(target: Place): Promise<void> {
   failed = false;
   render();
   try {
-    const data = await fetchWeather(target.lat, target.lng);
+    const now = Date.now();
+    const windows = [0, 1].flatMap((offset) => shootingWindows(lightDay(offset, now), target));
+    const [fresh, horizon] = await Promise.all([
+      fetchWeather(target.lat, target.lng),
+      // 地平線資料失敗不影響拍攝地天氣，沿用上次的快取；沒有快取則以單點評分
+      fetchHorizon(target, windows).catch(() => loadWeather(target.id)?.horizon),
+    ]);
+    const data: WeatherData = { ...fresh, horizon };
     saveWeather(target.id, data);
     if (id !== loadId) return;
     weather = data;
@@ -89,7 +103,8 @@ function selectPlace(next: Place): void {
 }
 
 function refreshIfStale(): void {
-  if (weather && !failed && Date.now() - weather.fetchedAt < FRESH_FOR) {
+  const oldest = Math.min(weather?.fetchedAt ?? 0, weather?.horizon?.fetchedAt ?? 0);
+  if (!failed && Date.now() - oldest < FRESH_FOR) {
     loadId++;
     render();
   } else {
@@ -132,15 +147,19 @@ function renderSummary(now: number): void {
     }
   }
 
-  const stamp = weather
-    ? `${formatDate(dateKey(weather.fetchedAt, place.tz))}${formatTime(weather.fetchedAt, place.tz)}`
+  const stampOf = (t: number) => `${formatDate(dateKey(t, place.tz))}${formatTime(t, place.tz)}`;
+  const stamp = weather ? stampOf(weather.fetchedAt) : '';
+  const horizonAt = weather?.horizon?.fetchedAt;
+  // 兩份資料同時取得；時間差很多代表這次地平線請求失敗，用的是舊快取
+  const horizonNote = weather && horizonAt !== undefined && weather.fetchedAt - horizonAt > MINUTE
+    ? `，地平線為 ${stampOf(horizonAt)} 的快取`
     : '';
   const reason = navigator.onLine ? '天氣服務暫時連不上' : '目前離線';
   el('data-status').textContent = loading
     ? weather ? `正在更新，先顯示 ${stamp} 的資料` : '正在讀取天氣資料'
     : failed
       ? weather ? `${reason}，顯示 ${stamp} 的快取資料` : `${reason}，太陽時間仍可使用`
-      : weather ? `天氣資料時間 ${stamp}` : '';
+      : weather ? `天氣資料時間 ${stamp}${horizonNote}` : '';
   el('retry').hidden = loading;
 }
 

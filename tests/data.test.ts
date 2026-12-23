@@ -10,7 +10,7 @@ describe('天氣資料', () => {
     expect(params.get('timezone')).toBe('auto');
     expect(params.get('hourly')?.split(',').sort()).toEqual([
       'cloud_cover', 'cloud_cover_high', 'cloud_cover_low', 'cloud_cover_mid',
-      'precipitation_probability', 'temperature_2m', 'visibility', 'wind_speed_10m',
+      'precipitation_probability', 'relative_humidity_2m', 'temperature_2m', 'visibility', 'wind_speed_10m',
     ]);
   });
 

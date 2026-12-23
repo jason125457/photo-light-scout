@@ -1,5 +1,6 @@
 import { addTime, getPosition, getTimes } from 'suncalc';
 import type { LightEvent } from './types';
+import type { Coordinates } from './geo';
 import { HOUR, MINUTE, floorToFive, zonedToUtc } from './time';
 
 /*
@@ -25,11 +26,6 @@ export interface LightDay {
   sunset: number | null;
   eveningGoldenEnd: number | null;
   eveningBlueEnd: number | null;
-}
-
-interface Coordinates {
-  lat: number;
-  lng: number;
 }
 
 const ms = (v: unknown): number | null =>

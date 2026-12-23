@@ -22,12 +22,33 @@ export interface HourlyPoint {
   temp: number | null;
   /** km/h */
   wind: number | null;
+  /** 相對濕度 0–100 */
+  humidity: number | null;
 }
 
 export interface WeatherData {
   fetchedAt: number;
   tz: string;
   hours: HourlyPoint[];
+  /** 太陽方位遠端的雲量；從未成功取得時沒有此欄位 */
+  horizon?: HorizonData;
 }
 
 export type LightEvent = 'sunrise' | 'sunset';
+
+/** 地平線點單一整點的雲量；t 為 UTC 毫秒 */
+export type HorizonHour = Pick<HourlyPoint, 't' | 'low' | 'mid' | 'high'>;
+
+/** 從拍攝地沿日出或日落方位延伸到遠方的取樣點 */
+export interface HorizonPoint {
+  event: LightEvent;
+  azimuth: number;
+  lat: number;
+  lng: number;
+  hours: HorizonHour[];
+}
+
+export interface HorizonData {
+  fetchedAt: number;
+  points: HorizonPoint[];
+}

@@ -1,4 +1,5 @@
-import type { LightVerdict } from '../lib/score';
+import { HORIZON_KM } from '../lib/horizon';
+import { HORIZON_BLOCKED, HORIZON_OPEN, type LightVerdict } from '../lib/score';
 import type { ShootingWindow } from '../lib/sun';
 import { formatAzimuth } from '../lib/azimuth';
 import { formatTime } from '../lib/time';
@@ -57,10 +58,25 @@ export function renderVerdict(opts: {
   }
 
   return `<div class="lead">${lead}</div>
-    ${windows.length ? `<ul class="windows">${windows.map((w) => windowRow(w, now, tz)).join('')}</ul>` : ''}`;
+    ${windows.length ? `<ul class="windows">${windows.map((w) => windowRow(w, now, tz, loading)).join('')}</ul>` : ''}`;
 }
 
-function windowRow(w: ScoredWindow, now: number, tz: string): string {
+function horizonRow({ horizonLow, humidity }: LightVerdict['factors'], loading: boolean): string {
+  const damp = humidity === null ? '' : `<span>濕度 <b>${percent(humidity)}</b></span>`;
+  if (horizonLow === null) {
+    const note = loading
+      ? '正在讀取地平線資料，先以拍攝地天氣判斷'
+      : '地平線資料暫時無法取得，目前以拍攝地天氣判斷';
+    return `<p class="horizon-row">${damp}<small>${note}</small></p>`;
+  }
+  const [state, text] = horizonLow >= HORIZON_BLOCKED
+    ? ['blocked', '陽光易被擋']
+    : horizonLow >= HORIZON_OPEN ? ['partial', '部分受阻'] : ['open', '透光良好'];
+  return `<p class="horizon-row"><span>地平線 ${HORIZON_KM}km 低雲 <b>${percent(horizonLow)}</b></span>
+    <span class="horizon-state" data-state="${state}">${text}</span>${damp}</p>`;
+}
+
+function windowRow(w: ScoredWindow, now: number, tz: string, loading: boolean): string {
   const v = w.verdict;
   const past = w.end <= now;
   const facts = v
@@ -69,7 +85,7 @@ function windowRow(w: ScoredWindow, now: number, tz: string): string {
         <div><dt>低雲</dt><dd>${percent(v.factors.low)}</dd></div>
         <div><dt>降雨</dt><dd>${percent(v.factors.rain)}</dd></div>
         <div><dt>能見度</dt><dd>${visibility(v.factors.visibility)}</dd></div>
-      </dl>`
+      </dl>${horizonRow(v.factors, loading)}`
     : '';
   return `<li class="window${past ? ' is-past' : ''}">
     <div class="window-head">

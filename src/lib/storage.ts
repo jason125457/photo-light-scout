@@ -46,7 +46,13 @@ export const savePlace = (place: Place): void => write(PLACE_KEY, place);
 
 export function loadWeather(placeId: string): WeatherData | null {
   const w = read<WeatherCache>(WEATHER_KEY)?.[placeId];
-  return w && Array.isArray(w.hours) && Number.isFinite(w.fetchedAt) ? w : null;
+  if (!w || !Array.isArray(w.hours) || !Number.isFinite(w.fetchedAt)) return null;
+  // v1 存下的快取沒有濕度與地平線資料
+  const hours = w.hours.map((h) => ({ ...h, humidity: h.humidity ?? null }));
+  const horizon = w.horizon && Array.isArray(w.horizon.points) && Number.isFinite(w.horizon.fetchedAt)
+    ? w.horizon
+    : undefined;
+  return { ...w, hours, horizon };
 }
 
 export function saveWeather(placeId: string, data: WeatherData): void {
