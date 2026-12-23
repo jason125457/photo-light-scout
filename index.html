@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>光線雷達｜今天值不值得帶相機出門</title>
+    <meta name="description" content="三秒看懂今天與明天的拍照光線：黃金時刻、藍調時刻、太陽方位、火燒雲機會與未來 48 小時雲量降雨。" />
+    <meta name="theme-color" content="#0f161d" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="光線雷達" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icon-180.png" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="wrap">
+        <div class="brand">
+          <h1>光線雷達</h1>
+          <div class="tools">
+            <button type="button" id="locate">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="4.5" /><path d="M10 1.5v4M10 14.5v4M1.5 10h4M14.5 10h4" /></svg>定位目前位置
+            </button>
+            <button type="button" id="search-toggle" aria-expanded="false" aria-controls="search-panel">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" /><path d="m13 13 5 5" /></svg>搜尋
+            </button>
+          </div>
+        </div>
+        <nav id="places" class="places" aria-label="常用地點"></nav>
+        <div id="search-panel" class="search" hidden>
+          <form id="search-form" role="search">
+            <label for="search-input">地點搜尋</label>
+            <div class="search-row">
+              <input id="search-input" type="search" placeholder="例如：花蓮、合歡山、京都" autocomplete="off" enterkeyhint="search" />
+              <button type="submit">搜尋</button>
+            </div>
+          </form>
+          <p id="search-status" class="search-status" role="status"></p>
+          <ul id="search-results"></ul>
+        </div>
+        <p id="notice" class="notice" role="alert" hidden></p>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <section class="panel verdict" aria-labelledby="place-name">
+        <div class="place-head">
+          <h2 id="place-name"></h2>
+          <p id="place-clock"></p>
+        </div>
+        <div class="days" role="group" aria-label="選擇日期">
+          <button type="button" id="day-0" aria-pressed="true"></button>
+          <button type="button" id="day-1" aria-pressed="false"></button>
+        </div>
+        <div id="verdict"></div>
+        <p class="data-status"><span id="data-status" role="status"></span><button type="button" id="retry" hidden>重新整理</button></p>
+      </section>
+
+      <section class="panel light" aria-labelledby="light-title">
+        <h2 id="light-title"></h2>
+        <div id="timeline"></div>
+        <div id="times"></div>
+        <div id="compass" class="compass-row"></div>
+      </section>
+
+      <section class="panel hourly" aria-labelledby="hourly-title">
+        <h2 id="hourly-title">未來 48 小時</h2>
+        <p class="hint">中高雲多、低雲少，最有機會出現火燒雲。左右滑動，點選任一小時看數值。</p>
+        <div id="readout" class="readout" aria-live="polite"></div>
+        <div id="hourly" class="hourly-chart"></div>
+        <ul class="legend" id="hourly-legend">
+          <li><i class="phase-blue"></i>藍調時刻</li>
+          <li><i class="phase-golden"></i>黃金時刻</li>
+          <li>長條高度為 0–100%</li>
+        </ul>
+        <details id="table-wrap">
+          <summary>以表格查看全部數值</summary>
+          <div class="table-scroll" id="hour-table" tabindex="0" role="region" aria-label="逐時天氣表格"></div>
+        </details>
+      </section>
+    </main>
+
+    <footer class="wrap">
+      <p>黃金時刻以太陽高度 −4° 至 6°、藍調時刻以 −6° 至 −4° 計算。所有時間皆為所選地點的當地時間。</p>
+      <p>評分依預報雲量、降雨與能見度推估，僅供參考。天氣資料來自 <a href="https://open-meteo.com/" rel="noopener">Open-Meteo</a>。</p>
+    </footer>
+    <noscript>請開啟瀏覽器的 JavaScript 以使用光線雷達。</noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
